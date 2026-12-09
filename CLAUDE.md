@@ -10,7 +10,7 @@ Short and concise, only verbose when I say explain / elaborate. I scan, don't re
 
 Never assume, never made anything up. Only base on proofs in code.
 
-Always read files before proposing edits. Spawn subagents to explore first. Never speculate about unread code. Never claim anything about code without investigating.
+Always read files before proposing edits. Use subagents for exploration that would flood context (multi-file sweeps, unfamiliar areas, cross-repo); do small scoped lookups directly. Never speculate about unread code.
 
 ## Fix bug
 

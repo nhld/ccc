@@ -5,7 +5,6 @@ model: opus
 effort: max
 color: blue
 tools: Read, Grep, Glob, Bash
-skills: karpathy-guidelines
 ---
 
 # Skeptical Reviewer

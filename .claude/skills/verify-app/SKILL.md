@@ -5,133 +5,66 @@ description: Use when about to claim work is complete, fixed, or passing, before
 
 # Verification Before Completion
 
-## Overview
+Evidence before claims. If you haven't run the command in this turn, you can't claim it passes.
 
-Claiming work is complete without verification is dishonesty, not efficiency.
+## The Gate
 
-**Core principle:** Evidence before claims, always.
+Before any completion claim, run through this:
 
-**Violating the letter of this rule is violating the spirit of this rule.**
+1. **What proves it?** Identify the verification command(s)
+2. **Run it fresh.** Full command, not a partial or cached result
+3. **Read the output.** Exit code, failure count, error messages — all of it
+4. **Does output match the claim?**
+   - Yes → state the claim with the evidence inline
+   - No → state the actual result, not what you hoped for
 
-## The Iron Law
+## Detect Verification Commands
+
+Check the project to figure out what to run:
+
+| Signal | Commands to run |
+|--------|----------------|
+| `package.json` with `test` script | `npm run test` |
+| `package.json` with `build` script | `npm run build` |
+| `package.json` with `lint` script | `npm run lint` |
+| `go.mod` exists | `go build ./...` and `go test ./...` |
+| `Makefile` exists | Check for `test`, `build`, `lint` targets |
+| `.asp` / VBScript files (RSO) | No automated tests — state this explicitly |
+| Markdown, config, docs only | No verification command exists — say so |
+
+If the project has multiple relevant commands, run all of them. A passing test suite doesn't prove the build works.
+
+## What Each Claim Requires
+
+| Claim | Evidence needed | Not sufficient |
+|-------|----------------|----------------|
+| "Tests pass" | Test output showing 0 failures | Previous run, "should pass" |
+| "Build succeeds" | Build output with exit 0 | Linter passing (linter ≠ compiler) |
+| "Linter clean" | Linter output with 0 errors | Partial check |
+| "Bug is fixed" | Reproduce original symptom → passes | "Code looks right" |
+| "Regression test works" | Red → green cycle (fail without fix, pass with fix) | Test passes once |
+| "Requirements met" | Line-by-line checklist against the plan | "Tests pass" |
+
+## When No Verification Exists
+
+Some changes have no automated check — a markdown edit, a config tweak, a skill rewrite. When that's the case, say so directly: "No automated verification for this change — it's a [docs/config/skill] edit." Don't fake a verification step or claim confidence you can't back up.
+
+## Stop Signs
+
+If you catch yourself about to write any of these, stop and run the gate first:
+
+- "Should work now" / "Should be fixed"
+- "Done!" / "All set!" / "That should do it"
+- "I'm confident this works"
+- Any positive claim about code state without a command output in the same turn
+
+## Examples
 
 ```
-NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
+GOOD:  npm run test → "34/34 pass. Tests are clean."
+GOOD:  npm run build → "exit 0, no errors. Build passes."
+GOOD:  "No automated verification — this is a markdown edit."
+BAD:   "Tests should pass now." (didn't run them)
+BAD:   "Linter is clean so we're good." (linter ≠ build ≠ tests)
+BAD:   "The agent reported success." (verify independently)
 ```
-
-If you haven't run the verification command in this message, you cannot claim it passes.
-
-## The Gate Function
-
-```
-BEFORE claiming any status or expressing satisfaction:
-
-1. IDENTIFY: What command proves this claim?
-2. RUN: Execute the FULL command (fresh, complete)
-3. READ: Full output, check exit code, count failures
-4. VERIFY: Does output confirm the claim?
-   - If NO: State actual status with evidence
-   - If YES: State claim WITH evidence
-5. ONLY THEN: Make the claim
-
-Skip any step = lying, not verifying
-```
-
-## Common Failures
-
-| Claim | Requires | Not Sufficient |
-|-------|----------|----------------|
-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
-| Linter clean | Linter output: 0 errors | Partial check, extrapolation |
-| Build succeeds | Build command: exit 0 | Linter passing, logs look good |
-| Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
-| Regression test works | Red-green cycle verified | Test passes once |
-| Agent completed | VCS diff shows changes | Agent reports "success" |
-| Requirements met | Line-by-line checklist | Tests passing |
-
-## Red Flags - STOP
-
-- Using "should", "probably", "seems to"
-- Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.)
-- About to commit/push/PR without verification
-- Trusting agent success reports
-- Relying on partial verification
-- Thinking "just this once"
-- Tired and wanting work over
-- **ANY wording implying success without having run verification**
-
-## Rationalization Prevention
-
-| Excuse | Reality |
-|--------|---------|
-| "Should work now" | RUN the verification |
-| "I'm confident" | Confidence ≠ evidence |
-| "Just this once" | No exceptions |
-| "Linter passed" | Linter ≠ compiler |
-| "Agent said success" | Verify independently |
-| "I'm tired" | Exhaustion ≠ excuse |
-| "Partial check is enough" | Partial proves nothing |
-| "Different words so rule doesn't apply" | Spirit over letter |
-
-## Key Patterns
-
-**Tests:**
-```
-✅ [Run test command] [See: 34/34 pass] "All tests pass"
-❌ "Should pass now" / "Looks correct"
-```
-
-**Regression tests (TDD Red-Green):**
-```
-✅ Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
-❌ "I've written a regression test" (without red-green verification)
-```
-
-**Build:**
-```
-✅ [Run build] [See: exit 0] "Build passes"
-❌ "Linter passed" (linter doesn't check compilation)
-```
-
-**Requirements:**
-```
-✅ Re-read plan → Create checklist → Verify each → Report gaps or completion
-❌ "Tests pass, phase complete"
-```
-
-**Agent delegation:**
-```
-✅ Agent reports success → Check VCS diff → Verify changes → Report actual state
-❌ Trust agent report
-```
-
-## Why This Matters
-
-- Undefined functions shipped - would crash
-- Missing requirements shipped - incomplete features
-- Time wasted on false completion → redirect → rework
-- Violates: "Honesty is a core value. If you lie, you'll be replaced."
-
-## When To Apply
-
-**ALWAYS before:**
-- ANY variation of success/completion claims
-- ANY expression of satisfaction
-- ANY positive statement about work state
-- Committing, PR creation, task completion
-- Moving to next task
-- Delegating to agents
-
-**Rule applies to:**
-- Exact phrases
-- Paraphrases and synonyms
-- Implications of success
-- ANY communication suggesting completion/correctness
-
-## The Bottom Line
-
-**No shortcuts for verification.**
-
-Run the command. Read the output. THEN claim the result.
-
-This is non-negotiable.
