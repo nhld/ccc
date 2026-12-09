@@ -5,8 +5,8 @@
     "CLAUDE_CODE_NO_FLICKER": "1",
     "CLAUDE_CODE_SYNTAX_HIGHLIGHT": "1",
     "IS_DEMO": "1",
-    "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING": "1",
-    "CLAUDE_CODE_DISABLE_1M_CONTEXT": "1",
+    "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING": "0",
+    "CLAUDE_CODE_DISABLE_1M_CONTEXT": "0",
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
     "DO_NOT_TRACK": "1",
@@ -24,7 +24,9 @@
   "enableArtifact": false,
   "includeCoAuthoredBy": false,
   "skipAutoPermissionPrompt": true,
-  "defaultMode": "auto",
+  "permissions": {
+    "defaultMode": "auto"
+  },
   "model": "opus",
   "modelSettings": {
     "claude-fable-5-2": {
@@ -36,7 +38,8 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "bash .claude/scripts/status-line.sh"
+    "command": "bash ~/.claude/scripts/status-line.sh",
+    "refreshInterval": 1
   },
   "hooks": {
     "SessionStart": [],
