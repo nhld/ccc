@@ -50,8 +50,7 @@ used_pct=$(echo "$data" | jq -r '.context_window.used_percentage // empty')
 
 # Format context display
 if [ -z "$used_pct" ] || [ "$used_pct" = "null" ]; then
-    # Loading state - empty circles
-    context_info="○○○○○○○○○○ loading..."
+    context_info="loading..."
 else
     pct=$(printf "%.0f" "$used_pct" 2>/dev/null || echo "$used_pct")
     [ "$pct" -gt 100 ] 2>/dev/null && pct=100
@@ -60,35 +59,14 @@ else
     used_k=$(( max_ctx * pct / 100 / 1000 ))
     max_k=$(( max_ctx / 1000 ))
 
-    # Build circle bar (10 segments)
-    bar=""
-    filled=$(( pct / 10 ))
-
-    # Green <50%, orange <80%, red >=80%
-    if [ "$pct" -ge 80 ]; then
-        COLOR="$RED"
-    elif [ "$pct" -ge 50 ]; then
-        COLOR="$ORANGE"
-    else
-        COLOR="$GREEN"
-    fi
-
-    for i in 0 1 2 3 4 5 6 7 8 9; do
-        if [ "$i" -lt "$filled" ]; then
-            bar="${bar}${COLOR}●${RESET}"
-        else
-            bar="${bar}○"
-        fi
-    done
-
-    context_info="${bar} ${BOLD_YELLOW}${used_k}k${RESET}/${max_k}k (${pct}%)"
+    context_info="${BOLD_YELLOW}${used_k}k${RESET}/${max_k}k (${pct}%)"
 fi
 
 # Session cost from input JSON
 cost=$(echo "$data" | jq -r '.cost.total_cost_usd // 0')
 cost_str=$(LC_NUMERIC=C printf '$%.4f' "$cost")
 
-# Rate limit usage (5h window, weekly window), same color thresholds as the context bar
+# Rate limit usage (5h window, weekly window): green <50%, orange <80%, red >=80%
 rate_color() {
     if [ "$1" -ge 80 ] 2>/dev/null; then printf '%s' "$RED"
     elif [ "$1" -ge 50 ] 2>/dev/null; then printf '%s' "$ORANGE"
@@ -98,14 +76,25 @@ rl5=$(echo "$data" | jq -r '.rate_limits.five_hour.used_percentage // 0')
 rl7=$(echo "$data" | jq -r '.rate_limits.seven_day.used_percentage // 0')
 rl5=$(LC_NUMERIC=C printf '%.0f' "$rl5" 2>/dev/null)
 rl7=$(LC_NUMERIC=C printf '%.0f' "$rl7" 2>/dev/null)
-rate_info="$(rate_color "$rl5")${rl5}%${RESET} $(rate_color "$rl7")${rl7}%${RESET}"
+# 5h window reset countdown: resets_at is unix seconds; omitted when absent or already past
+rs5=$(echo "$data" | jq -r '.rate_limits.five_hour.resets_at | numbers | floor')
+rs5_str=""
+if [ -n "$rs5" ]; then
+    left_s=$(( rs5 - $(date +%s) ))
+    if [ "$left_s" -ge 3600 ]; then
+        rs5_str=" ($(( left_s / 3600 ))h$(( left_s % 3600 / 60 ))m)"
+    elif [ "$left_s" -gt 0 ]; then
+        rs5_str=" ($(( left_s / 60 ))m)"
+    fi
+fi
+rate_info="5h: $(rate_color "$rl5")${rl5}%${RESET}${rs5_str} | Wk: $(rate_color "$rl7")${rl7}%${RESET}"
 
 # Space-between: left and right groups justified across the terminal width.
 # Terminal width comes ONLY from $COLUMNS — Claude Code sets it per render; tput/ioctl
 # can't read it here because our stdout is a pipe, not a TTY.
 # Reserve a right margin: CC truncates the line with an ellipsis and shares the row's
 # right edge with notifications / the verbose token counter, so never fill to the edge.
-# Visible length = strip ANSI escapes, then count code points (UTF-8: ○/● = 1 col each)
+# Visible length = strip ANSI escapes, then count code points
 justify() {
     local left="$1" right="$2" margin=5 strip_left strip_right pad gap
     strip_left=$(printf '%b' "$left" | sed $'s/\x1b\\[[0-9;]*m//g')
@@ -122,7 +111,15 @@ line1="${BLUE}${folder}${RESET}"
 [ -n "$git_diff" ] && line1="${line1} ${git_diff}"
 justify "$line1" "$rate_info"
 
-# Line 2: Model | Effort          Context | Cost
+# Context window size label: 1000000 -> "1m", 200000 -> "200k"
+if [ $(( max_ctx % 1000000 )) -eq 0 ]; then
+    ctx_label="$(( max_ctx / 1000000 ))m"
+else
+    ctx_label="$(( max_ctx / 1000 ))k"
+fi
+
+# Line 2: Model | Effort | [Window]          Context | Cost
 left="${ORANGE}${model}${RESET}"
 [ -n "$effort" ] && left="${left} ${ORANGE}${effort}${RESET}"
+left="${left} ${ORANGE}[${ctx_label}]${RESET}"
 justify "$left" "${context_info} | ${GREEN}${cost_str}${RESET}"
